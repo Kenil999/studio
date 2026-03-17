@@ -23,7 +23,7 @@
     --border: 0 0% 16%;
     --input: 0 0% 16%;
     --ring: 31 54% 64%;
-    --radius: 0.5rem;
+    --radius: 0.75rem;
   }
 }
 
@@ -32,52 +32,37 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground transition-colors duration-200;
+    @apply bg-background text-foreground transition-colors duration-200 selection:bg-primary selection:text-primary-foreground;
   }
 }
 
-@media print {
-  .no-print {
-    display: none !important;
-  }
-}
-
-/* Document Styles for Preview and PDF */
-.document-preview-container {
-  print-color-adjust: exact;
-  -webkit-print-color-adjust: exact;
-}
-
+/* Document Styles for Preview and Standalone PDF/HTML */
 .document-preview {
   color: #2D2D2D;
-  background-color: #FFFDF7;
+  background-color: #FFFDF7; /* Premium Ivory */
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5);
 }
 
 .document-preview h1 {
-  @apply font-headline font-bold border-b-2 border-[#D4A574] pb-2 mb-6;
-  font-size: 2.2em;
+  @apply font-headline font-bold border-b-2 border-primary pb-2 mb-8 text-center;
+  font-size: 2.4em;
+  color: #1A1A1A;
 }
 
 .document-preview h2 {
-  @apply font-headline font-bold border-l-4 border-[#D4A574] pl-4 mb-4 mt-8;
-  font-size: 1.6em;
+  @apply font-headline font-bold border-l-4 border-primary pl-4 mb-4 mt-10;
+  font-size: 1.8em;
+  color: #1A1A1A;
 }
 
 .document-preview h3 {
-  @apply font-headline font-semibold mb-3 mt-6;
-  font-size: 1.3em;
-}
-
-.document-preview h4 {
-  @apply font-headline font-semibold italic mb-2 mt-4;
-  font-size: 1.1em;
+  @apply font-headline font-semibold mb-3 mt-8;
+  font-size: 1.4em;
 }
 
 .document-preview p {
-  @apply mb-4 text-justify;
+  @apply mb-5 text-justify leading-relaxed;
   hyphens: auto;
-  -webkit-hyphens: auto;
-  line-height: 1.6;
 }
 
 .document-preview .drop-cap::first-letter {
@@ -90,74 +75,50 @@
 }
 
 .document-preview blockquote {
-  @apply border-l-4 border-[#D4A574] bg-[#F7F5EE] italic py-5 px-8 my-8 text-[#444];
+  @apply border-l-4 border-primary bg-[#F7F5EE] italic py-6 px-10 my-10 text-[#444] rounded-r-lg;
 }
 
 .document-preview pre {
-  @apply bg-[#F0EDE6] border border-[#E8E4DC] rounded-sm p-5 my-8 overflow-x-auto shadow-inner;
-  white-space: pre-wrap;
-  word-wrap: break-word;
+  @apply bg-[#F0EDE6] border border-[#E8E4DC] rounded-md p-6 my-10 overflow-x-auto shadow-inner;
 }
 
 .document-preview code {
   @apply font-code text-[0.9em] px-1.5 py-0.5 rounded-sm bg-[#F0EDE6] text-[#A64D00];
 }
 
-.document-preview pre code {
-  @apply p-0 bg-transparent text-[#2D2D2D];
-}
-
 .document-preview ul, .document-preview ol {
-  @apply mb-6 ml-6 space-y-2;
+  @apply mb-8 ml-8 space-y-3;
 }
 
-.document-preview ul {
-  @apply list-disc;
-}
-
-.document-preview ol {
-  @apply list-decimal;
-}
+.document-preview ul { @apply list-disc; }
+.document-preview ol { @apply list-decimal; }
 
 .document-preview table {
-  @apply w-full border-collapse my-8 shadow-sm;
+  @apply w-full border-collapse my-10 shadow-sm rounded-lg overflow-hidden;
 }
 
 .document-preview th {
-  @apply bg-[#F5F3EE] font-headline font-bold text-left p-4 border-b-2 border-[#D4A574];
+  @apply bg-[#F5F3EE] font-headline font-bold text-left p-5 border-b-2 border-primary;
 }
 
 .document-preview td {
-  @apply p-4 border-b border-[#E8E4DC] align-top;
-}
-
-.document-preview tr:nth-child(even) {
-  @apply bg-[#FAF9F5];
-}
-
-.document-preview hr {
-  @apply border-0 border-t-2 border-[#D4A574] w-1/3 mx-auto my-12 opacity-30;
-}
-
-.document-preview .doc-title {
-  @apply text-center font-headline font-bold border-none pb-0 mb-2;
-  font-size: 2.8em;
+  @apply p-5 border-b border-[#E8E4DC] align-top;
 }
 
 .document-preview .doc-title-rule {
-  @apply h-[3px] bg-[#D4A574] w-1/4 mx-auto mb-6;
+  @apply h-[3px] bg-primary w-1/4 mx-auto mb-8;
 }
 
 .document-preview .doc-subject {
-  @apply text-center font-headline text-xs uppercase tracking-[0.2em] text-[#888] mb-12;
+  @apply text-center font-headline text-xs uppercase tracking-[0.3em] text-[#888] mb-16;
 }
 
-/* Custom CSS Spinner */
+/* Spinner */
 .academic-spinner {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   border: 4px solid #1A1A1A;
-  border-top: 4px solid #D4A574;
+  border-top: 4px solid var(--primary);
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }

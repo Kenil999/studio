@@ -16,7 +16,8 @@ import {
   Settings2,
   CheckCircle2,
   Clock,
-  History
+  Layout,
+  Globe
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
@@ -32,149 +33,127 @@ export default function Text2PDFApp() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   
-  const previewRef = useRef<HTMLDivElement>(null);
-
   // Persistence
   useEffect(() => {
     const savedSize = localStorage.getItem('t2p_page_size');
-    const savedFont = localStorage.getItem('t2p_font_size');
     const savedDraft = localStorage.getItem('t2p_last_draft');
     if (savedSize === 'a4' || savedSize === 'a5') setPageSize(savedSize);
-    if (savedFont === 'small' || savedFont === 'medium' || savedFont === 'large') setFontSize(savedFont);
     if (savedDraft) setContent(savedDraft);
   }, []);
 
   useEffect(() => {
     localStorage.setItem('t2p_page_size', pageSize);
-    localStorage.setItem('t2p_font_size', fontSize);
     if (content) localStorage.setItem('t2p_last_draft', content);
-  }, [pageSize, fontSize, content]);
+  }, [pageSize, content]);
 
   const handleFormat = () => {
     if (!content.trim()) {
-      setError('Document content is required for processing.');
+      setError('Content required for processing.');
       return;
     }
     setError('');
     setIsLoading(true);
 
-    // Simulate deterministic parsing pipeline delay for UX
     setTimeout(() => {
       try {
         const html = parseTextToHtml(content, { title, subject });
         setFormattedHtml(html);
         setIsLoading(false);
-        toast({
-          title: "Formatting Complete",
-          description: "Your academic document is ready for preview.",
-        });
+        toast({ title: "Document Refined", description: "Manuscript prepared for final export." });
         
         setTimeout(() => {
-          const output = document.getElementById('output-section');
-          output?.scrollIntoView({ behavior: 'smooth' });
+          document.getElementById('output-section')?.scrollIntoView({ behavior: 'smooth' });
         }, 100);
       } catch (err) {
-        setError('An error occurred during multi-phase parsing.');
+        setError('Engine failure during parsing.');
         setIsLoading(false);
       }
     }, 600);
   };
 
-  const handleClear = () => {
-    if (window.confirm('Clear workspace? This action is irreversible.')) {
-      setTitle('');
-      setSubject('');
-      setFilename('');
-      setContent('');
-      setFormattedHtml('');
-      setError('');
-      localStorage.removeItem('t2p_last_draft');
-    }
-  };
+  const handleDownloadStandalone = () => {
+    const styles = Array.from(document.querySelectorAll('style'))
+      .map(s => s.innerHTML)
+      .join('\n');
+    
+    const standalone = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${title || 'Exported Document'}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400;1,600&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+    <style>
+      ${styles}
+      body { background: #FFFDF7; color: #2D2D2D; margin: 0; padding: 50px; font-family: 'Crimson Pro', serif; }
+      .container { max-width: 800px; margin: 0 auto; }
+    </style>
+</head>
+<body>
+    <div class="container document-preview">
+        ${formattedHtml}
+    </div>
+</body>
+</html>`;
 
-  const handlePaste = async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      setContent(text);
-      toast({ title: "Content Pasted", description: "Successfully imported from clipboard." });
-    } catch (err) {
-      setError('Please use Ctrl+V / Cmd+V to paste content.');
-    }
+    const blob = new Blob([standalone], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${filename || title || 'manuscript'}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Portable File Generated", description: "Standalone HTML document downloaded." });
   };
 
   const handlePrint = () => {
     const originalTitle = document.title;
-    const sanitizedFilename = (filename || title || 'Formatted_Document').trim().replace(/[/\\:*?"<>|]/g, '');
-    document.title = sanitizedFilename;
+    document.title = (filename || title || 'Formatted_Document').trim();
     window.print();
-    window.addEventListener('afterprint', () => {
-      document.title = originalTitle;
-    }, { once: true });
+    window.addEventListener('afterprint', () => { document.title = originalTitle; }, { once: true });
   };
 
   return (
-    <div className="min-h-screen bg-[#0D0D0D] selection:bg-[#D4A574] selection:text-[#1A1A1A] text-[#E5E5E5] font-headline">
+    <div className="min-h-screen bg-[#0D0D0D] text-[#E5E5E5] font-headline">
       <style dangerouslySetInnerHTML={{ __html: `
-        @page {
-          size: ${pageSize.toUpperCase()};
-          margin: ${pageSize === 'a4' ? '18mm 25mm 18mm 15mm' : '12mm 20mm 12mm 12mm'};
-        }
+        @page { size: ${pageSize.toUpperCase()}; margin: 20mm; }
         @media print {
-          body { background: white !important; color: black !important; padding: 0 !important; }
-          .document-preview-container { 
-            width: 100% !important; 
-            max-width: none !important; 
-            padding: 0 !important; 
-            margin: 0 !important;
-            box-shadow: none !important;
-            background: transparent !important;
-          }
+          body { background: white !important; }
+          .document-preview-container { box-shadow: none !important; width: 100% !important; max-width: none !important; margin: 0 !important; }
           .no-print { display: none !important; }
-          .document-preview { 
-            font-size: 11pt !important; 
-            line-height: 1.45 !important;
-          }
         }
       `}} />
 
-      <main className="max-w-[850px] mx-auto px-6 py-16 no-print">
-        <header className="mb-12 text-center relative">
-          <div className="absolute -top-8 left-1/2 -translate-x-1/2 w-32 h-1 bg-[#D4A574]/20 blur-xl" />
-          <h1 className="text-5xl font-bold text-[#D4A574] mb-3 tracking-tight">TEXT2PDF</h1>
-          <p className="text-[#666] text-xs uppercase tracking-[0.3em]">Premium Academic Document Engine</p>
+      <main className="max-w-[850px] mx-auto px-6 py-20 no-print">
+        <header className="mb-16 text-center">
+          <h1 className="text-6xl font-black text-primary mb-2 tracking-tighter">TEXT2PDF</h1>
+          <p className="text-[#666] text-[10px] uppercase tracking-[0.5em] font-bold">Standard Engineering & Academic Document Pipeline</p>
         </header>
 
-        <section className="space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <Card className="bg-[#1A1A1A] border-[#2A2A2A] p-6 space-y-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Settings2 className="size-4 text-[#D4A574]" />
-                <h2 className="text-xs font-bold uppercase tracking-widest text-[#D4A574]">Workspace Configuration</h2>
+        <section className="space-y-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+            <Card className="bg-[#1A1A1A] border-[#2A2A2A] p-8 space-y-6">
+              <div className="flex items-center gap-3">
+                <Settings2 className="size-4 text-primary" />
+                <h2 className="text-xs font-black uppercase tracking-widest text-primary">Pipeline Config</h2>
               </div>
-              
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div className="space-y-2">
-                  <label className="text-[10px] uppercase tracking-wider text-[#666]">Page Geometry</label>
-                  <div className="flex gap-1 bg-[#0D0D0D] p-1 rounded border border-[#2A2A2A]">
+                  <label className="text-[10px] uppercase tracking-wider text-[#666] font-bold">Geometry</label>
+                  <div className="flex gap-1 bg-[#0D0D0D] p-1 rounded-lg border border-[#2A2A2A]">
                     {(['a4', 'a5'] as const).map(size => (
-                      <button 
-                        key={size}
-                        onClick={() => setPageSize(size)}
-                        className={cn("flex-1 py-1.5 text-xs rounded transition-all duration-200", pageSize === size ? "bg-[#D4A574] text-[#1A1A1A] font-bold shadow-lg" : "text-[#666] hover:text-[#E5E5E5]")}>
+                      <button key={size} onClick={() => setPageSize(size)} className={cn("flex-1 py-2 text-xs rounded transition-all", pageSize === size ? "bg-primary text-[#1A1A1A] font-black" : "text-[#666] hover:text-[#E5E5E5]")}>
                         {size.toUpperCase()}
                       </button>
                     ))}
                   </div>
                 </div>
-
                 <div className="space-y-2">
-                  <label className="text-[10px] uppercase tracking-wider text-[#666]">Typographic Density</label>
-                  <div className="flex gap-1 bg-[#0D0D0D] p-1 rounded border border-[#2A2A2A]">
+                  <label className="text-[10px] uppercase tracking-wider text-[#666] font-bold">Scale</label>
+                  <div className="flex gap-1 bg-[#0D0D0D] p-1 rounded-lg border border-[#2A2A2A]">
                     {(['small', 'medium', 'large'] as const).map(size => (
-                      <button 
-                        key={size}
-                        onClick={() => setFontSize(size)}
-                        className={cn("flex-1 py-1.5 text-xs capitalize rounded transition-all duration-200", fontSize === size ? "bg-[#D4A574] text-[#1A1A1A] font-bold shadow-lg" : "text-[#666] hover:text-[#E5E5E5]")}>
+                      <button key={size} onClick={() => setFontSize(size)} className={cn("flex-1 py-2 text-xs capitalize rounded transition-all", fontSize === size ? "bg-primary text-[#1A1A1A] font-black" : "text-[#666] hover:text-[#E5E5E5]")}>
                         {size}
                       </button>
                     ))}
@@ -183,132 +162,85 @@ export default function Text2PDFApp() {
               </div>
             </Card>
 
-            <Card className="bg-[#1A1A1A] border-[#2A2A2A] p-6 space-y-4">
-               <div className="flex items-center gap-2 mb-2">
-                <FileText className="size-4 text-[#D4A574]" />
-                <h2 className="text-xs font-bold uppercase tracking-widest text-[#D4A574]">Document Metadata</h2>
+            <Card className="bg-[#1A1A1A] border-[#2A2A2A] p-8 space-y-6">
+               <div className="flex items-center gap-3">
+                <FileText className="size-4 text-primary" />
+                <h2 className="text-xs font-black uppercase tracking-widest text-primary">Document Tags</h2>
               </div>
-              <div className="space-y-3">
-                <Input 
-                  value={title}
-                  onChange={e => setTitle(e.target.value)}
-                  placeholder="Manuscript Title"
-                  className="bg-[#0D0D0D] border-[#2A2A2A] text-sm h-10 focus:ring-1 focus:ring-[#D4A574]"
-                />
-                <Input 
-                  value={subject}
-                  onChange={e => setSubject(e.target.value)}
-                  placeholder="Primary Tag (e.g. Scientific, Legal)"
-                  className="bg-[#0D0D0D] border-[#2A2A2A] text-sm h-10 focus:ring-1 focus:ring-[#D4A574]"
-                />
-                <Input 
-                  value={filename}
-                  onChange={e => setFilename(e.target.value)}
-                  placeholder="Export Filename"
-                  className="bg-[#0D0D0D] border-[#2A2A2A] text-sm h-10 focus:ring-1 focus:ring-[#D4A574]"
-                />
+              <div className="space-y-4">
+                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Manuscript Title" className="bg-[#0D0D0D] border-[#2A2A2A] h-11 text-sm focus:ring-1 focus:ring-primary" />
+                <Input value={subject} onChange={e => setSubject(e.target.value)} placeholder="Subject Area" className="bg-[#0D0D0D] border-[#2A2A2A] h-11 text-sm focus:ring-1 focus:ring-primary" />
+                <Input value={filename} onChange={e => setFilename(e.target.value)} placeholder="Export Alias" className="bg-[#0D0D0D] border-[#2A2A2A] h-11 text-sm focus:ring-1 focus:ring-primary" />
               </div>
             </Card>
           </div>
 
-          <div className="relative group">
-            <div className="absolute -top-3 left-6 px-2 bg-[#0D0D0D] text-[10px] uppercase tracking-widest text-[#666] z-10">Input Interface</div>
+          <div className="relative">
             <Textarea 
               value={content}
               onChange={e => setContent(e.target.value)}
-              placeholder="Inject plain text or markdown here..."
-              className="bg-[#1A1A1A] border-[#2A2A2A] text-[#E5E5E5] min-h-[400px] font-body text-base p-8 focus:ring-1 focus:ring-[#D4A574] rounded-xl resize-none shadow-2xl transition-all duration-300 group-focus-within:border-[#D4A574]/40"
+              placeholder="Inject raw text or markdown content..."
+              className="bg-[#1A1A1A] border-[#2A2A2A] text-[#E5E5E5] min-h-[450px] font-body text-lg p-10 focus:ring-2 focus:ring-primary/20 rounded-2xl resize-none shadow-3xl"
             />
-            <div className="absolute bottom-4 right-4 flex gap-2">
-              <button 
-                onClick={handlePaste}
-                className="bg-[#0D0D0D] hover:bg-[#2A2A2A] text-[#D4A574] px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 border border-[#2A2A2A] transition-all">
-                <Clipboard className="size-3.5" />
-                Import
-              </button>
-              <button 
-                onClick={handleClear}
-                className="bg-[#0D0D0D] hover:bg-red-900/20 text-[#666] hover:text-red-400 px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 border border-[#2A2A2A] transition-all">
-                <Trash2 className="size-3.5" />
-                Wipe
-              </button>
-            </div>
-            <div className="mt-3 flex justify-between items-center text-[10px] uppercase tracking-widest text-[#444] px-2">
-               <span className="flex items-center gap-1.5"><Clock className="size-3" /> {content.length.toLocaleString()} Chars</span>
-               <span className="flex items-center gap-1.5"><CheckCircle2 className="size-3" /> Deterministic Pipeline Active</span>
+            <div className="absolute bottom-6 right-6 flex gap-3">
+              <button onClick={() => navigator.clipboard.readText().then(setContent)} className="bg-[#0D0D0D] hover:bg-[#2A2A2A] text-primary px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#2A2A2A] transition-all">Import</button>
+              <button onClick={() => { setContent(''); setTitle(''); setSubject(''); }} className="bg-[#0D0D0D] hover:bg-red-950/20 text-[#444] hover:text-red-400 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#2A2A2A] transition-all">Reset</button>
             </div>
           </div>
 
           <Button 
             onClick={handleFormat}
             disabled={isLoading || !content}
-            className="w-full bg-[#D4A574] hover:bg-[#C49564] text-[#1A1A1A] font-black h-14 text-base tracking-widest transition-all duration-300 shadow-xl shadow-[#D4A574]/5">
-            {isLoading ? "EXECUTING PIPELINE..." : "REFINING MANUSCRIPT & PREVIEW"}
+            className="w-full bg-primary hover:bg-primary/90 text-[#1A1A1A] font-black h-16 text-lg tracking-widest rounded-2xl shadow-2xl shadow-primary/5">
+            {isLoading ? "EXECUTING PHASE PIPELINE..." : "INITIATE REFINEMENT ENGINE"}
           </Button>
 
-          {error && (
-            <div className="bg-red-950/20 border border-red-500/30 text-red-400 p-4 rounded-xl text-sm flex items-center gap-4">
-              <Info className="size-5 shrink-0" />
-              {error}
-            </div>
-          )}
+          {error && <div className="bg-red-950/20 border border-red-500/30 text-red-400 p-5 rounded-2xl text-sm font-bold flex items-center gap-4 animate-in fade-in slide-in-from-top-2">{error}</div>}
         </section>
       </main>
 
       {formattedHtml && (
-        <section id="output-section" className="pb-32">
-          <div className="max-w-[850px] mx-auto px-6 no-print mb-8">
-             <Card className="bg-[#1A1A1A] border-[#D4A574]/20 p-6 flex items-center justify-between">
+        <section id="output-section" className="pb-40 animate-in fade-in duration-700">
+          <div className="max-w-[900px] mx-auto px-6 no-print mb-12">
+             <Card className="bg-[#1A1A1A] border-primary/20 p-8 flex items-center justify-between rounded-2xl shadow-2xl">
                 <div>
-                   <p className="text-[#D4A574] text-xs font-bold uppercase tracking-widest">Preview Mode Active</p>
-                   <p className="text-[#666] text-[10px] mt-1">Enable "Background Graphics" in browser for ivory page tone.</p>
+                   <p className="text-primary text-xs font-black uppercase tracking-[0.2em]">Preview Active</p>
+                   <p className="text-[#666] text-[10px] font-medium mt-1 uppercase tracking-widest">Premium Tyopgraphy & Asymmetric Margins Applied</p>
                 </div>
                 <div className="flex gap-4">
-                   <Button variant="ghost" onClick={() => {
-                     navigator.clipboard.writeText(formattedHtml);
-                     toast({ title: "HTML Copied", description: "Markup available for external systems." });
-                   }} className="text-[#666] hover:text-[#D4A574] text-xs h-8 uppercase tracking-widest">
-                     Get Source
+                   <Button variant="ghost" onClick={handleDownloadStandalone} className="text-[#666] hover:text-primary text-[10px] font-black uppercase tracking-widest h-10">
+                     <Globe className="size-3.5 mr-2" />
+                     Standalone HTML
                    </Button>
-                   <Button variant="ghost" className="text-[#666] hover:text-[#D4A574] text-xs h-8 uppercase tracking-widest">
-                     <Maximize2 className="size-3.5 mr-2" />
-                     Fullscreen
+                   <Button variant="ghost" onClick={handlePrint} className="text-[#666] hover:text-primary text-[10px] font-black uppercase tracking-widest h-10">
+                     <Download className="size-3.5 mr-2" />
+                     Export PDF
                    </Button>
                 </div>
              </Card>
           </div>
 
           <div className={cn(
-            "document-preview-container mx-auto transition-all duration-500 bg-[#FFFDF7] shadow-[0_40px_100px_rgba(0,0,0,0.6)] relative overflow-hidden",
-            pageSize === 'a4' ? "max-w-[800px] min-h-[1130px]" : "max-w-[580px] min-h-[820px]",
-            fontSize === 'small' ? "text-[14px]" : fontSize === 'large' ? "text-[17px]" : "text-[15.5px]"
+            "document-preview-container mx-auto transition-all duration-700 bg-white relative overflow-hidden",
+            pageSize === 'a4' ? "max-w-[850px] min-h-[1130px]" : "max-w-[620px] min-h-[850px]",
+            fontSize === 'small' ? "text-[14px]" : fontSize === 'large' ? "text-[18px]" : "text-[16px]"
           )}>
-            <div className="no-print absolute top-0 left-0 w-full h-[1px] bg-[#D4A574]/30" />
             <div 
               className={cn(
-                "document-preview p-16 md:p-24 font-body",
-                pageSize === 'a4' ? "pr-24 md:pr-32" : "pr-16 md:pr-20"
+                "document-preview p-20 md:p-32 font-body",
+                pageSize === 'a4' ? "pr-32 md:pr-40" : "pr-24 md:pr-32" // Asymmetric margin for binding
               )}
-              style={{ lineHeight: fontSize === 'small' ? 1.5 : fontSize === 'large' ? 1.7 : 1.6 }}
+              style={{ lineHeight: 1.6 }}
               dangerouslySetInnerHTML={{ __html: formattedHtml }} 
             />
-          </div>
-
-          <div className="max-w-[850px] mx-auto px-6 mt-12 no-print">
-            <Button 
-              onClick={handlePrint}
-              className="w-full bg-[#D4A574] hover:bg-[#C49564] text-[#1A1A1A] font-black h-16 text-xl rounded-2xl shadow-2xl shadow-[#D4A574]/20 border-4 border-[#1A1A1A]">
-              <Download className="mr-3 size-6" />
-              EXPORT AS PREMIUM PDF
-            </Button>
           </div>
         </section>
       )}
 
       {isLoading && (
-        <div className="fixed inset-0 z-[100] bg-[#0D0D0D]/90 backdrop-blur-md flex flex-col items-center justify-center gap-6">
+        <div className="fixed inset-0 z-[200] bg-[#0D0D0D]/95 backdrop-blur-xl flex flex-col items-center justify-center gap-8">
           <div className="academic-spinner" />
-          <p className="text-[#D4A574] text-xs font-bold tracking-[0.4em] uppercase animate-pulse">Running Parsing Pipeline</p>
+          <p className="text-primary text-[10px] font-black tracking-[0.6em] uppercase animate-pulse">Running Multi-Phase Parser</p>
         </div>
       )}
     </div>

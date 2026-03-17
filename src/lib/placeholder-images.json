@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "academic-hero",
+      "description": "Premium parchment or manuscript background",
+      "imageUrl": "https://picsum.photos/seed/doc1/1200/800",
+      "imageHint": "parchment paper"
+    }
+  ]
 }

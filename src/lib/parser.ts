@@ -4,23 +4,15 @@ export type ParseOptions = {
 };
 
 /**
- * Multi-Phase Deterministic Markdown Parser
- * 
- * Phase 1: Code Block and Inline Code extraction (Restoration tags)
- * Phase 2: Block-level parsing (Headings, Tables, Lists, Quotes)
- * Phase 3: Inline formatting (Bold, Italic, Links, Strikethrough)
- * Phase 4: Smart Typography (Dashes, Quotes, Ellipses, Fractions)
- * Phase 5: Aesthetic Enhancements (Drop Caps)
- * Phase 6: Restoration and Wrapping
+ * Multi-Phase Deterministic Academic Parser
  */
 export function parseTextToHtml(text: string, options: ParseOptions = {}): string {
-  // Normalize line endings and strip BOM
   let content = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/^\uFEFF/, '');
 
   const codeBlocks: string[] = [];
   const inlineCodes: string[] = [];
 
-  // Phase 1: Code Extraction
+  // Phase 1: Code Extraction (Preserve spacing/characters)
   content = content.replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
     const placeholder = `\u0000BLOCK_${codeBlocks.length}\u0000`;
     codeBlocks.push(escapeHtml(code.trim()));
@@ -33,7 +25,7 @@ export function parseTextToHtml(text: string, options: ParseOptions = {}): strin
     return placeholder;
   });
 
-  // Phase 2: Block-Level Parsing
+  // Phase 2: Block-Level Structures
   const lines = content.split('\n');
   let html = '';
   let state: 'idle' | 'paragraph' | 'ul' | 'ol' | 'blockquote' | 'table' = 'idle';
@@ -72,10 +64,10 @@ export function parseTextToHtml(text: string, options: ParseOptions = {}): strin
       return;
     }
 
-    // HR
+    // Horizontal Rule
     if (trimmed.match(/^([-*_])\1{2,}$/)) {
       closeBlocks();
-      html += '<hr>';
+      html += '<hr class="my-10 border-t-2 border-primary/20 w-1/3 mx-auto">';
       return;
     }
 
@@ -180,7 +172,7 @@ function applyInlineFormatting(text: string): string {
     .replace(/(\*\*|__)(.*?)\1/g, '<strong>$2</strong>')
     .replace(/(\*|_)(.*?)\1/g, '<em>$2</em>')
     .replace(/~~(.*?)~~/g, '<del>$1</del>')
-    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener" class="text-primary hover:underline">$1</a>');
 }
 
 function applySmartTypography(html: string): string {
@@ -191,7 +183,6 @@ function applySmartTypography(html: string): string {
     .replace(/\b1\/4\b/g, '¼')
     .replace(/\b1\/2\b/g, '½')
     .replace(/\b3\/4\b/g, '¾')
-    // Quotes
     .replace(/(^|[\s>])"/g, '$1\u201C')
     .replace(/"/g, '\u201D')
     .replace(/(\w)'(\w)/g, '$1\u2019$2')
@@ -205,7 +196,7 @@ function applyDropCaps(html: string): string {
     if (hContent) { alreadyApplied = false; return full; }
     if (pContent && !alreadyApplied) {
       const stripped = pContent.replace(/<[^>]*>/g, '').trim();
-      if (stripped.length >= 30) {
+      if (stripped.length >= 40) {
         alreadyApplied = true;
         return `<p class="drop-cap">${pContent}</p>`;
       }
