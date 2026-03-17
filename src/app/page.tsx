@@ -9,11 +9,11 @@ import {
   FileText, 
   Download, 
   Globe,
-  Type,
-  Maximize2,
   Trash2,
   Copy,
-  Layout
+  Layout,
+  Type,
+  Maximize2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
@@ -181,7 +181,7 @@ function parseTextToHtml(text: string, options: ParseOptions = {}): string {
 
 /** 
  * ============================================================================
- * MAIN APPLICATION COMPONENT (SELF-CONTAINED)
+ * MAIN APPLICATION COMPONENT
  * ============================================================================
  */
 
@@ -281,7 +281,6 @@ export default function Text2PDFApp() {
 
   return (
     <div className="min-h-screen bg-[#0D0D0D] text-[#E5E5E5] font-headline selection:bg-primary selection:text-primary-foreground">
-      {/* Dynamic Style Injection */}
       <style dangerouslySetInnerHTML={{ __html: `
         @page { size: ${pageSize.toUpperCase()}; margin: 20mm; }
         @media print {
