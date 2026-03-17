@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 
 /**
- * 6-Phase Deterministic Academic Parser (Inlined for single-file portability)
+ * 6-Phase Deterministic Academic Parser
  */
 function parseTextToHtml(text: string, options: { title?: string; subject?: string } = {}): string {
   let content = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/^\uFEFF/, '');
@@ -304,17 +304,11 @@ export default function Text2PDFApp() {
           <div className="inline-block border-y border-primary/20 py-4 px-12 mb-6">
             <h1 className="text-7xl font-black text-primary tracking-[-0.05em]">TEXT2PDF</h1>
           </div>
-          <p className="text-[#666] text-[11px] uppercase tracking-[0.6em] font-bold">Standard Engineering Academic Document Interface v2.5</p>
         </header>
 
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-12 mb-16">
           <div className="lg:col-span-1 space-y-8">
             <Card className="bg-[#1A1A1A] border-[#2A2A2A] p-8 shadow-2xl">
-              <div className="flex items-center gap-3 mb-8">
-                <Settings2 className="size-4 text-primary" />
-                <h2 className="text-xs font-black uppercase tracking-widest text-primary">Core Configuration</h2>
-              </div>
-              
               <div className="space-y-6">
                 <div className="space-y-3">
                   <label className="text-[10px] uppercase tracking-wider text-[#666] font-bold">Geometry</label>
@@ -408,13 +402,12 @@ export default function Text2PDFApp() {
             <div 
               className={cn(
                 "document-preview p-16 md:p-24 font-body",
-                pageSize === 'a4' ? "pr-24 md:pr-40" : "pr-20 md:pr-32" // Asymmetric margin for theoretical binding
+                pageSize === 'a4' ? "pr-24 md:pr-40" : "pr-20 md:pr-32"
               )}
               style={{ lineHeight: 1.7 }}
               dangerouslySetInnerHTML={{ __html: formattedHtml }} 
             />
             
-            {/* Binding Visualizer (Aesthetic) */}
             <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-black/5 to-transparent pointer-events-none no-print"></div>
           </div>
         </section>
