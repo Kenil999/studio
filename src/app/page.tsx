@@ -9,19 +9,18 @@ import {
   FileText, 
   Download, 
   Globe,
+  Type,
+  Maximize2,
   Trash2,
   Copy,
-  Settings2,
-  Maximize2,
-  Type,
-  ChevronRight
+  Layout
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 
 /** 
  * ============================================================================
- * PHASE-DETERMINISTIC ACADEMIC PARSER ENGINE (Self-Contained)
+ * CONSOLIDATED MULTI-PHASE ACADEMIC PARSER ENGINE
  * ============================================================================
  */
 
@@ -182,7 +181,7 @@ function parseTextToHtml(text: string, options: ParseOptions = {}): string {
 
 /** 
  * ============================================================================
- * MAIN APPLICATION COMPONENT
+ * MAIN APPLICATION COMPONENT (SELF-CONTAINED)
  * ============================================================================
  */
 
@@ -282,7 +281,7 @@ export default function Text2PDFApp() {
 
   return (
     <div className="min-h-screen bg-[#0D0D0D] text-[#E5E5E5] font-headline selection:bg-primary selection:text-primary-foreground">
-      {/* Dynamic Print & Geometry Styles */}
+      {/* Dynamic Style Injection */}
       <style dangerouslySetInnerHTML={{ __html: `
         @page { size: ${pageSize.toUpperCase()}; margin: 20mm; }
         @media print {
@@ -323,7 +322,7 @@ export default function Text2PDFApp() {
             <Card className="bg-[#1A1A1A] border-[#2A2A2A] p-8 shadow-2xl rounded-3xl">
               <div className="space-y-6">
                 <div className="space-y-3">
-                  <label className="text-[10px] uppercase tracking-wider text-[#666] font-bold">Document Geometry</label>
+                  <label className="text-[10px] uppercase tracking-wider text-[#666] font-bold">Geometry</label>
                   <div className="flex gap-1 bg-[#0D0D0D] p-1 rounded-xl border border-[#2A2A2A]">
                     {(['a4', 'a5'] as const).map(size => (
                       <button key={size} onClick={() => setPageSize(size)} className={cn("flex-1 py-3 text-[10px] uppercase font-black rounded-lg transition-all", pageSize === size ? "bg-primary text-[#1A1A1A]" : "text-[#555] hover:text-[#E5E5E5]")}>
@@ -334,7 +333,7 @@ export default function Text2PDFApp() {
                 </div>
 
                 <div className="space-y-3">
-                  <label className="text-[10px] uppercase tracking-wider text-[#666] font-bold">Typography Scale</label>
+                  <label className="text-[10px] uppercase tracking-wider text-[#666] font-bold">Scale</label>
                   <div className="flex gap-1 bg-[#0D0D0D] p-1 rounded-xl border border-[#2A2A2A]">
                     {(['small', 'medium', 'large'] as const).map(size => (
                       <button key={size} onClick={() => setFontSize(size)} className={cn("flex-1 py-3 text-[10px] uppercase font-black rounded-lg transition-all", fontSize === size ? "bg-primary text-[#1A1A1A]" : "text-[#555] hover:text-[#E5E5E5]")}>
@@ -349,10 +348,10 @@ export default function Text2PDFApp() {
             <Card className="bg-[#1A1A1A] border-[#2A2A2A] p-8 shadow-2xl rounded-3xl">
               <div className="flex items-center gap-3 mb-8">
                 <FileText className="size-4 text-primary" />
-                <h2 className="text-xs font-black uppercase tracking-widest text-primary">Metadata Tags</h2>
+                <h2 className="text-xs font-black uppercase tracking-widest text-primary">Metadata</h2>
               </div>
               <div className="space-y-5">
-                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Full Manuscript Title" className="bg-[#0D0D0D] border-[#2A2A2A] h-12 text-sm focus:ring-1 focus:ring-primary rounded-xl" />
+                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Manuscript Title" className="bg-[#0D0D0D] border-[#2A2A2A] h-12 text-sm focus:ring-1 focus:ring-primary rounded-xl" />
                 <Input value={subject} onChange={e => setSubject(e.target.value)} placeholder="Subject Discipline" className="bg-[#0D0D0D] border-[#2A2A2A] h-12 text-sm focus:ring-1 focus:ring-primary rounded-xl" />
                 <Input value={filename} onChange={e => setFilename(e.target.value)} placeholder="Export Filename" className="bg-[#0D0D0D] border-[#2A2A2A] h-12 text-sm focus:ring-1 focus:ring-primary rounded-xl" />
               </div>
@@ -369,8 +368,8 @@ export default function Text2PDFApp() {
                 className="relative bg-[#1A1A1A] border-[#2A2A2A] text-[#E5E5E5] min-h-[580px] font-body text-xl p-12 focus:ring-0 rounded-3xl border-none resize-none shadow-inner"
               />
               <div className="absolute bottom-8 right-8 flex gap-4">
-                <button onClick={() => { setContent(''); setTitle(''); setSubject(''); }} className="bg-[#0D0D0D] hover:bg-red-950/20 text-[#444] hover:text-red-400 px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#2A2A2A] transition-all">Clear Stream</button>
-                <button onClick={() => navigator.clipboard.readText().then(setContent)} className="bg-primary hover:bg-primary/90 text-[#1A1A1A] px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">Import Clip</button>
+                <button onClick={() => { setContent(''); setTitle(''); setSubject(''); }} className="bg-[#0D0D0D] hover:bg-red-950/20 text-[#444] hover:text-red-400 px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest border border-[#2A2A2A] transition-all">Clear</button>
+                <button onClick={() => navigator.clipboard.readText().then(setContent)} className="bg-primary hover:bg-primary/90 text-[#1A1A1A] px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">Paste</button>
               </div>
             </div>
 
@@ -378,9 +377,9 @@ export default function Text2PDFApp() {
               onClick={handleProcess}
               disabled={isLoading || !content}
               className="w-full bg-primary hover:bg-primary/90 text-[#1A1A1A] font-black h-20 text-xl tracking-[0.2em] rounded-3xl shadow-3xl shadow-primary/10 transition-all active:scale-[0.98]">
-              {isLoading ? "EXECUTING REFINEMENT PIPELINE..." : "INITIATE REFINEMENT ENGINE"}
+              {isLoading ? "REFINING MANUSCRIPT..." : "INITIATE REFINEMENT ENGINE"}
             </Button>
-            {error && <div className="bg-red-950/20 border border-red-500/30 text-red-400 p-6 rounded-2xl text-xs font-black uppercase tracking-widest flex items-center gap-4 animate-in fade-in zoom-in-95">{error}</div>}
+            {error && <div className="bg-red-950/20 border border-red-500/30 text-red-400 p-6 rounded-2xl text-xs font-black uppercase tracking-widest flex items-center gap-4">{error}</div>}
           </div>
         </section>
       </main>
@@ -390,17 +389,17 @@ export default function Text2PDFApp() {
           <div className="max-w-[1000px] mx-auto px-8 no-print mb-16">
              <Card className="bg-[#1A1A1A] border-primary/20 p-10 flex flex-col md:flex-row items-center justify-between rounded-3xl shadow-3xl">
                 <div className="mb-6 md:mb-0 text-center md:text-left">
-                   <p className="text-primary text-[10px] font-black uppercase tracking-[0.4em]">Draft Refinement Complete</p>
-                   <p className="text-[#666] text-[10px] font-medium mt-2 uppercase tracking-widest">Applying Asymmetric Margins & Premium Kerning</p>
+                   <p className="text-primary text-[10px] font-black uppercase tracking-[0.4em]">Refinement Pipeline Complete</p>
+                   <p className="text-[#666] text-[10px] font-medium mt-2 uppercase tracking-widest">Asymmetric Margins & Premium Kerning Applied</p>
                 </div>
                 <div className="flex gap-4">
                    <Button variant="ghost" onClick={handleExportStandalone} className="text-[#666] hover:text-primary text-[10px] font-black uppercase tracking-[0.2em] h-12 px-8 rounded-xl border border-transparent hover:border-primary/20">
                      <Globe className="size-4 mr-3" />
-                     Standalone Asset
+                     Standalone HTML
                    </Button>
                    <Button variant="ghost" onClick={handlePrint} className="bg-primary/5 text-primary hover:bg-primary hover:text-[#1A1A1A] text-[10px] font-black uppercase tracking-[0.2em] h-12 px-8 rounded-xl transition-all">
                      <Download className="size-4 mr-3" />
-                     Export Final PDF
+                     Final PDF
                    </Button>
                 </div>
              </Card>
@@ -411,7 +410,6 @@ export default function Text2PDFApp() {
             pageSize === 'a4' ? "max-w-[850px] min-h-[1130px]" : "max-w-[620px] min-h-[850px]",
             fontSize === 'small' ? "text-[14px]" : fontSize === 'large' ? "text-[20px]" : "text-[17px]"
           )}>
-            {/* The Asymmetric Page (Binding Gutter) */}
             <div 
               className={cn(
                 "document-preview p-16 md:p-24 font-body",
@@ -420,7 +418,6 @@ export default function Text2PDFApp() {
               style={{ lineHeight: 1.7 }}
               dangerouslySetInnerHTML={{ __html: formattedHtml }} 
             />
-            
             <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-black/5 to-transparent pointer-events-none no-print"></div>
           </div>
         </section>
