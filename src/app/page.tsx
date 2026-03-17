@@ -15,7 +15,8 @@ import {
   Maximize2, 
   Settings2,
   CheckCircle2,
-  Clock
+  Clock,
+  History
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
@@ -37,14 +38,17 @@ export default function Text2PDFApp() {
   useEffect(() => {
     const savedSize = localStorage.getItem('t2p_page_size');
     const savedFont = localStorage.getItem('t2p_font_size');
+    const savedDraft = localStorage.getItem('t2p_last_draft');
     if (savedSize === 'a4' || savedSize === 'a5') setPageSize(savedSize);
     if (savedFont === 'small' || savedFont === 'medium' || savedFont === 'large') setFontSize(savedFont);
+    if (savedDraft) setContent(savedDraft);
   }, []);
 
   useEffect(() => {
     localStorage.setItem('t2p_page_size', pageSize);
     localStorage.setItem('t2p_font_size', fontSize);
-  }, [pageSize, fontSize]);
+    if (content) localStorage.setItem('t2p_last_draft', content);
+  }, [pageSize, fontSize, content]);
 
   const handleFormat = () => {
     if (!content.trim()) {
@@ -84,6 +88,7 @@ export default function Text2PDFApp() {
       setContent('');
       setFormattedHtml('');
       setError('');
+      localStorage.removeItem('t2p_last_draft');
     }
   };
 
