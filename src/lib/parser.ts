@@ -3,11 +3,19 @@ export type ParseOptions = {
   subject?: string;
 };
 
+/**
+ * Multi-Phase Deterministic Markdown Parser
+ * 
+ * Phase 1: Code Block and Inline Code extraction (Restoration tags)
+ * Phase 2: Block-level parsing (Headings, Tables, Lists, Quotes)
+ * Phase 3: Inline formatting (Bold, Italic, Links, Strikethrough)
+ * Phase 4: Smart Typography (Dashes, Quotes, Ellipses, Fractions)
+ * Phase 5: Aesthetic Enhancements (Drop Caps)
+ * Phase 6: Restoration and Wrapping
+ */
 export function parseTextToHtml(text: string, options: ParseOptions = {}): string {
-  // Normalize line endings
-  let content = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  // Strip BOM
-  content = content.replace(/^\uFEFF/, '');
+  // Normalize line endings and strip BOM
+  let content = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/^\uFEFF/, '');
 
   const codeBlocks: string[] = [];
   const inlineCodes: string[] = [];
@@ -25,7 +33,7 @@ export function parseTextToHtml(text: string, options: ParseOptions = {}): strin
     return placeholder;
   });
 
-  // Phase 2: Block-Level Parsing (State Machine)
+  // Phase 2: Block-Level Parsing
   const lines = content.split('\n');
   let html = '';
   let state: 'idle' | 'paragraph' | 'ul' | 'ol' | 'blockquote' | 'table' = 'idle';
@@ -50,13 +58,12 @@ export function parseTextToHtml(text: string, options: ParseOptions = {}): strin
   lines.forEach((line) => {
     const trimmed = line.trim();
 
-    // 1. Empty line
     if (!trimmed) {
       closeBlocks();
       return;
     }
 
-    // 2. ATX Heading
+    // Headings
     const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
     if (headingMatch) {
       closeBlocks();
@@ -65,41 +72,36 @@ export function parseTextToHtml(text: string, options: ParseOptions = {}): strin
       return;
     }
 
-    // 3. Horizontal Rule
+    // HR
     if (trimmed.match(/^([-*_])\1{2,}$/)) {
       closeBlocks();
       html += '<hr>';
       return;
     }
 
-    // 4. Table Row
+    // Tables
     if (line.startsWith('|')) {
       if (state !== 'table') closeBlocks();
       state = 'table';
       const cells = line.split('|').map(c => c.trim()).filter((_, i, arr) => i > 0 && i < arr.length - 1);
-      // Skip separator row
       if (!cells.every(c => c.match(/^:?-+:?$/))) {
         tableRows.push(cells);
       }
       return;
     }
 
-    // 5. Blockquote
+    // Blockquotes
     if (line.startsWith('>')) {
-      if (state !== 'blockquote') closeBlocks();
-      state = 'blockquote';
-      if (!html.endsWith('<blockquote>')) html = html.substring(0, html.length - 13) + '<blockquote>'; // This is a bit naive for multi-phase, but handled by state
-      // Instead, just append to current blockquote
-      const quoteContent = line.replace(/^>\s?/, '');
-      if (html.endsWith('</blockquote>')) {
-         html = html.substring(0, html.length - 13) + '<br>' + applyInlineFormatting(quoteContent) + '</blockquote>';
-      } else {
-         html += '<blockquote>' + applyInlineFormatting(quoteContent) + '</blockquote>';
+      if (state !== 'blockquote') {
+        closeBlocks();
+        state = 'blockquote';
+        html += '<blockquote>';
       }
+      html += applyInlineFormatting(line.replace(/^>\s?/, '')) + '<br>';
       return;
     }
 
-    // 6 & 7. Lists
+    // Lists
     const ulMatch = line.match(/^(\s*)([-*+])\s+(.+)$/);
     const olMatch = line.match(/^(\s*)(\d+)\.\s+(.+)$/);
     if (ulMatch || olMatch) {
@@ -115,7 +117,6 @@ export function parseTextToHtml(text: string, options: ParseOptions = {}): strin
         listStack.push(type);
         html += `<${type}><li>${content}`;
       } else {
-        // Handle nesting
         const currentLevel = listStack.length - 1;
         if (level > currentLevel) {
           listStack.push(type);
@@ -132,13 +133,13 @@ export function parseTextToHtml(text: string, options: ParseOptions = {}): strin
       return;
     }
 
-    // 8. Paragraph
+    // Paragraph
     if (state !== 'paragraph') {
       closeBlocks();
       state = 'paragraph';
       html += `<p>${applyInlineFormatting(line)}`;
     } else {
-      html += `<br>${applyInlineFormatting(line)}`;
+      html += ` ${applyInlineFormatting(line)}`;
     }
   });
 
@@ -146,11 +147,9 @@ export function parseTextToHtml(text: string, options: ParseOptions = {}): strin
 
   // Phase 4: Smart Typography & Drop Caps
   html = applySmartTypography(html);
-
-  // Apply Drop Caps
   html = applyDropCaps(html);
 
-  // Phase 5: Code Restoration
+  // Phase 5: Restoration
   codeBlocks.forEach((code, i) => {
     html = html.replace(`\u0000BLOCK_${i}\u0000`, `<pre><code>${code}</code></pre>`);
   });
@@ -158,7 +157,7 @@ export function parseTextToHtml(text: string, options: ParseOptions = {}): strin
     html = html.replace(`\u0000INLINE_${i}\u0000`, `<code>${code}</code>`);
   });
 
-  // Wrap with Header if needed
+  // Header Preparation
   let finalHtml = '';
   if (options.title) {
     finalHtml += `<h1 class="doc-title">${escapeHtml(options.title)}</h1><div class="doc-title-rule"></div>`;
@@ -171,89 +170,54 @@ export function parseTextToHtml(text: string, options: ParseOptions = {}): strin
 }
 
 function escapeHtml(text: string): string {
-  const map: Record<string, string> = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  };
+  const map: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   return text.replace(/[&<>"']/g, m => map[m]);
 }
 
 function applyInlineFormatting(text: string): string {
-  let res = text;
-  // Bold-Italic
-  res = res.replace(/(\*\*\*|___)(.*?)\1/g, '<strong><em>$2</em></strong>');
-  // Bold
-  res = res.replace(/(\*\*|__)(.*?)\1/g, '<strong>$2</strong>');
-  // Italic
-  res = res.replace(/(\*|_)(.*?)\1/g, '<em>$2</em>');
-  // Strikethrough
-  res = res.replace(/~~(.*?)~~/g, '<del>$1</del>');
-  // Links
-  res = res.replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-  return res;
+  return text
+    .replace(/(\*\*\*|___)(.*?)\1/g, '<strong><em>$2</em></strong>')
+    .replace(/(\*\*|__)(.*?)\1/g, '<strong>$2</strong>')
+    .replace(/(\*|_)(.*?)\1/g, '<em>$2</em>')
+    .replace(/~~(.*?)~~/g, '<del>$1</del>')
+    .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
 }
 
 function applySmartTypography(html: string): string {
-  let res = html;
-  // Em-dash
-  res = res.replace(/---/g, '—');
-  // En-dash
-  res = res.replace(/--/g, '–');
-  // Ellipsis
-  res = res.replace(/\.\.\./g, '…');
-  // Fractions
-  res = res.replace(/\b1\/4\b/g, '¼');
-  res = res.replace(/\b1\/2\b/g, '½');
-  res = res.replace(/\b3\/4\b/g, '¾');
-  // Smart quotes
-  // Double quotes
-  res = res.replace(/(^|[\s>])"/g, '$1\u201C');
-  res = res.replace(/"/g, '\u201D');
-  // Single quotes / Apostrophes
-  res = res.replace(/(\w)'(\w)/g, '$1\u2019$2');
-  res = res.replace(/(^|[\s>])'/g, '$1\u2018');
-  res = res.replace(/'/g, '\u2019');
-  return res;
+  return html
+    .replace(/---/g, '—')
+    .replace(/--/g, '–')
+    .replace(/\.\.\./g, '…')
+    .replace(/\b1\/4\b/g, '¼')
+    .replace(/\b1\/2\b/g, '½')
+    .replace(/\b3\/4\b/g, '¾')
+    // Quotes
+    .replace(/(^|[\s>])"/g, '$1\u201C')
+    .replace(/"/g, '\u201D')
+    .replace(/(\w)'(\w)/g, '$1\u2019$2')
+    .replace(/(^|[\s>])'/g, '$1\u2018')
+    .replace(/'/g, '\u2019');
 }
 
 function applyDropCaps(html: string): string {
-  // Find first qualifying paragraph
-  // Criteria: first <p> in doc OR first <p> after h1/h2
-  // Must be > 20 chars stripped
-  
-  const pRegex = /<p>(.*?)<\/p>/g;
-  let match;
   let alreadyApplied = false;
-
-  const transformed = html.replace(/<p>(.*?)<\/p>|(<h[12]>.*?<\/h[12]>)/g, (full, pContent, hContent) => {
-    if (hContent) {
-      // If we see an H1/H2, the NEXT paragraph might qualify
-      alreadyApplied = false;
-      return full;
-    }
-    
+  return html.replace(/<p>(.*?)<\/p>|(<h[12]>.*?<\/h[12]>)/g, (full, pContent, hContent) => {
+    if (hContent) { alreadyApplied = false; return full; }
     if (pContent && !alreadyApplied) {
       const stripped = pContent.replace(/<[^>]*>/g, '').trim();
-      if (stripped.length >= 20) {
+      if (stripped.length >= 30) {
         alreadyApplied = true;
         return `<p class="drop-cap">${pContent}</p>`;
       }
     }
     return full;
   });
-
-  return transformed;
 }
 
 function renderTable(rows: string[][]): string {
   if (rows.length === 0) return '';
   let html = '<table><thead><tr>';
-  rows[0].forEach(cell => {
-    html += `<th>${applyInlineFormatting(cell)}</th>`;
-  });
+  rows[0].forEach(cell => { html += `<th>${applyInlineFormatting(cell)}</th>`; });
   html += '</tr></thead><tbody>';
   for (let i = 1; i < rows.length; i++) {
     html += '<tr>';

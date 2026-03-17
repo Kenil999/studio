@@ -4,25 +4,25 @@
 
 @layer base {
   :root {
-    --background: 0 0% 5%;
+    --background: 0 0% 5%; /* #0D0D0D */
     --foreground: 0 0% 90%;
-    --card: 0 0% 10%;
+    --card: 0 0% 10%; /* #1A1A1A */
     --card-foreground: 0 0% 90%;
     --popover: 0 0% 10%;
     --popover-foreground: 0 0% 90%;
-    --primary: 33 55% 65%;
+    --primary: 31 54% 64%; /* #D4A574 Gold */
     --primary-foreground: 33 10% 10%;
     --secondary: 0 0% 15%;
     --secondary-foreground: 0 0% 90%;
     --muted: 0 0% 15%;
     --muted-foreground: 0 0% 60%;
-    --accent: 33 55% 65%;
+    --accent: 31 54% 64%; /* #D4A574 Gold */
     --accent-foreground: 33 10% 10%;
     --destructive: 0 75% 57%;
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 16%;
     --input: 0 0% 16%;
-    --ring: 33 55% 65%;
+    --ring: 31 54% 64%;
     --radius: 0.5rem;
   }
 }
@@ -32,7 +32,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground transition-colors duration-200;
   }
 }
 
@@ -42,88 +42,127 @@
   }
 }
 
+/* Document Styles for Preview and PDF */
 .document-preview-container {
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
 
+.document-preview {
+  color: #2D2D2D;
+  background-color: #FFFDF7;
+}
+
 .document-preview h1 {
-  @apply font-headline font-bold border-b-2 border-[#D4A574] pb-2 mb-4;
+  @apply font-headline font-bold border-b-2 border-[#D4A574] pb-2 mb-6;
+  font-size: 2.2em;
 }
 
 .document-preview h2 {
-  @apply font-headline font-bold border-l-4 border-[#D4A574] pl-4 mb-3 mt-6;
+  @apply font-headline font-bold border-l-4 border-[#D4A574] pl-4 mb-4 mt-8;
+  font-size: 1.6em;
 }
 
 .document-preview h3 {
-  @apply font-headline font-semibold mb-2 mt-4;
+  @apply font-headline font-semibold mb-3 mt-6;
+  font-size: 1.3em;
 }
 
 .document-preview h4 {
-  @apply font-headline font-semibold italic mb-1 mt-3;
+  @apply font-headline font-semibold italic mb-2 mt-4;
+  font-size: 1.1em;
 }
 
 .document-preview p {
-  @apply mb-3 text-justify;
+  @apply mb-4 text-justify;
   hyphens: auto;
   -webkit-hyphens: auto;
+  line-height: 1.6;
 }
 
 .document-preview .drop-cap::first-letter {
   float: left;
-  font-size: 3.2em;
-  line-height: 0.8;
-  margin-right: 0.1em;
-  margin-top: 0.1em;
-  @apply font-body font-semibold text-[#1A1A1A];
+  font-size: 3.5em;
+  line-height: 0.85;
+  margin-right: 0.12em;
+  margin-top: 0.15em;
+  @apply font-body font-bold text-[#1A1A1A];
 }
 
 .document-preview blockquote {
-  @apply border-l-4 border-[#D4A574] bg-[#FDFBF7] italic py-4 px-6 my-6 text-[#3D3D3D];
+  @apply border-l-4 border-[#D4A574] bg-[#F7F5EE] italic py-5 px-8 my-8 text-[#444];
 }
 
 .document-preview pre {
-  @apply bg-[#F7F5F0] border border-[#E8E4DC] rounded-sm p-4 my-6 overflow-x-auto;
+  @apply bg-[#F0EDE6] border border-[#E8E4DC] rounded-sm p-5 my-8 overflow-x-auto shadow-inner;
   white-space: pre-wrap;
   word-wrap: break-word;
 }
 
 .document-preview code {
-  @apply font-code text-[0.88em] px-1 rounded-sm bg-[#F0EDE6] text-[#C7254E];
+  @apply font-code text-[0.9em] px-1.5 py-0.5 rounded-sm bg-[#F0EDE6] text-[#A64D00];
 }
 
 .document-preview pre code {
-  @apply p-0 bg-transparent text-inherit;
+  @apply p-0 bg-transparent text-[#2D2D2D];
+}
+
+.document-preview ul, .document-preview ol {
+  @apply mb-6 ml-6 space-y-2;
+}
+
+.document-preview ul {
+  @apply list-disc;
+}
+
+.document-preview ol {
+  @apply list-decimal;
 }
 
 .document-preview table {
-  @apply w-full border-collapse my-6;
+  @apply w-full border-collapse my-8 shadow-sm;
 }
 
 .document-preview th {
-  @apply bg-[#F5F3EE] font-headline font-semibold text-left p-3 border-b-2 border-[#D4A574];
+  @apply bg-[#F5F3EE] font-headline font-bold text-left p-4 border-b-2 border-[#D4A574];
 }
 
 .document-preview td {
-  @apply p-3 border-b border-[#E8E4DC] align-top;
+  @apply p-4 border-b border-[#E8E4DC] align-top;
 }
 
 .document-preview tr:nth-child(even) {
-  @apply bg-[#FDFCF9];
+  @apply bg-[#FAF9F5];
 }
 
 .document-preview hr {
-  @apply border-0 border-t border-[#D4A574] w-3/5 mx-auto my-8 opacity-50;
+  @apply border-0 border-t-2 border-[#D4A574] w-1/3 mx-auto my-12 opacity-30;
 }
 
 .document-preview .doc-title {
-  @apply text-center font-headline font-bold border-none pb-0 mb-1;
+  @apply text-center font-headline font-bold border-none pb-0 mb-2;
+  font-size: 2.8em;
 }
 
 .document-preview .doc-title-rule {
-  @apply h-[2px] bg-[#D4A574] w-2/5 mx-auto mb-4;
+  @apply h-[3px] bg-[#D4A574] w-1/4 mx-auto mb-6;
 }
 
 .document-preview .doc-subject {
-  @apply text-center font-headline text-xs uppercase tracking-[0.15em] text-[#888] mb-6;
+  @apply text-center font-headline text-xs uppercase tracking-[0.2em] text-[#888] mb-12;
+}
+
+/* Custom CSS Spinner */
+.academic-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #1A1A1A;
+  border-top: 4px solid #D4A574;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
