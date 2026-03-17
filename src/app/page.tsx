@@ -1,54 +1,39 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card } from '@/components/ui/card';
 import { 
-  Clipboard, 
-  Trash2, 
   FileText, 
   Download, 
-  Settings2,
   Globe,
-  Printer,
-  ChevronRight,
+  Trash2,
+  Copy,
+  Settings2,
   Maximize2,
-  BookOpen,
-  Hash,
-  Type
+  Type,
+  ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 
-/**
- * 6-Phase Deterministic Academic Parser
+/** 
+ * ============================================================================
+ * PHASE-DETERMINISTIC ACADEMIC PARSER ENGINE (Self-Contained)
+ * ============================================================================
  */
-function parseTextToHtml(text: string, options: { title?: string; subject?: string } = {}): string {
+
+type ParseOptions = {
+  title?: string;
+  subject?: string;
+};
+
+function parseTextToHtml(text: string, options: ParseOptions = {}): string {
   let content = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/^\uFEFF/, '');
   const codeBlocks: string[] = [];
   const inlineCodes: string[] = [];
-
-  // Phase 1: Code Extraction (Preserve spacing)
-  content = content.replace(/```(\w*)\n([\s\S]*?)```/g, (match, lang, code) => {
-    const placeholder = `\u0000BLOCK_${codeBlocks.length}\u0000`;
-    codeBlocks.push(escapeHtml(code.trim()));
-    return placeholder;
-  });
-
-  content = content.replace(/`([^`\n]+)`/g, (match, code) => {
-    const placeholder = `\u0000INLINE_${inlineCodes.length}\u0000`;
-    inlineCodes.push(escapeHtml(code));
-    return placeholder;
-  });
-
-  // Phase 2: Block-Level Structural Mapping
-  const lines = content.split('\n');
-  let html = '';
-  let state: 'idle' | 'paragraph' | 'ul' | 'ol' | 'blockquote' | 'table' = 'idle';
-  let listStack: ('ul' | 'ol')[] = [];
-  let tableRows: string[][] = [];
 
   const escapeHtml = (str: string) => {
     const map: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -63,6 +48,26 @@ function parseTextToHtml(text: string, options: { title?: string; subject?: stri
       .replace(/~~(.*?)~~/g, '<del>$1</del>')
       .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" class="text-primary hover:underline">$1</a>');
   };
+
+  // Phase 1: Code Extraction
+  content = content.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const placeholder = `\u0000BLOCK_${codeBlocks.length}\u0000`;
+    codeBlocks.push(escapeHtml(code.trim()));
+    return placeholder;
+  });
+
+  content = content.replace(/`([^`\n]+)`/g, (_, code) => {
+    const placeholder = `\u0000INLINE_${inlineCodes.length}\u0000`;
+    inlineCodes.push(escapeHtml(code));
+    return placeholder;
+  });
+
+  // Phase 2: Structural Block Mapping
+  const lines = content.split('\n');
+  let html = '';
+  let state: 'idle' | 'paragraph' | 'ul' | 'ol' | 'blockquote' | 'table' = 'idle';
+  let listStack: ('ul' | 'ol')[] = [];
+  let tableRows: string[][] = [];
 
   const closeBlocks = () => {
     if (state === 'paragraph') html += '</p>';
@@ -175,6 +180,12 @@ function parseTextToHtml(text: string, options: { title?: string; subject?: stri
   return headerHtml + html;
 }
 
+/** 
+ * ============================================================================
+ * MAIN APPLICATION COMPONENT
+ * ============================================================================
+ */
+
 export default function Text2PDFApp() {
   const [pageSize, setPageSize] = useState<'a4' | 'a5'>('a4');
   const [fontSize, setFontSize] = useState<'small' | 'medium' | 'large'>('medium');
@@ -221,11 +232,7 @@ export default function Text2PDFApp() {
     }, 800);
   };
 
-  const handleExportHtml = () => {
-    const styles = Array.from(document.querySelectorAll('style'))
-      .map(s => s.innerHTML)
-      .join('\n');
-    
+  const handleExportStandalone = () => {
     const standalone = `
 <!DOCTYPE html>
 <html lang="en">
@@ -235,22 +242,26 @@ export default function Text2PDFApp() {
     <title>${title || 'Exported Document'}</title>
     <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400;1,600&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
     <style>
-      ${styles}
-      body { background: #FFFDF7; color: #2D2D2D; margin: 0; padding: 40px; font-family: 'Crimson Pro', serif; line-height: 1.6; }
-      .container { max-width: 800px; margin: 0 auto; }
-      .document-preview h1.doc-title { font-family: 'Source Sans 3', sans-serif; font-weight: 900; text-align: center; font-size: 2.5em; border-bottom: 3px solid #D4A574; padding-bottom: 10px; margin-bottom: 20px; }
-      .doc-subject { text-align: center; font-family: 'Source Sans 3', sans-serif; text-transform: uppercase; letter-spacing: 0.3em; font-size: 10px; color: #888; margin-bottom: 50px; }
-      .drop-cap::first-letter { float: left; font-size: 4em; line-height: 0.8; margin-right: 0.1em; font-weight: bold; color: #1A1A1A; }
-      table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-      th { background: #F5F3EE; border-bottom: 2px solid #D4A574; text-align: left; padding: 12px; }
-      td { padding: 12px; border-bottom: 1px solid #E8E4DC; }
-      blockquote { border-left: 4px solid #D4A574; background: #F7F5EE; padding: 20px; font-style: italic; margin: 20px 0; }
-      pre { background: #F0EDE6; padding: 20px; border-radius: 8px; overflow-x: auto; }
-      code { font-family: 'JetBrains Mono', monospace; color: #A64D00; }
+      body { background: #FFFDF7; color: #2D2D2D; margin: 0; padding: 40px; font-family: 'Crimson Pro', serif; line-height: 1.7; }
+      .container { max-width: 800px; margin: 0 auto; background: white; padding: 60px 80px 60px 120px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+      h1, h2, h3 { font-family: 'Source Sans 3', sans-serif; font-weight: 800; color: #1A1A1A; margin-top: 1.5em; margin-bottom: 0.5em; }
+      h1.doc-title { font-size: 3em; text-align: center; border-bottom: 3px solid #D4A574; padding-bottom: 15px; margin-bottom: 10px; }
+      .doc-title-rule { height: 2px; width: 20%; background: #D4A574; margin: 0 auto 20px; }
+      .doc-subject { text-align: center; font-family: 'Source Sans 3', sans-serif; text-transform: uppercase; letter-spacing: 0.4em; font-size: 11px; color: #999; margin-bottom: 80px; }
+      .drop-cap::first-letter { float: left; font-size: 4.5em; line-height: 0.7; margin-right: 0.12em; margin-top: 0.15em; font-weight: bold; color: #000; }
+      p { margin-bottom: 1.2em; text-align: justify; }
+      table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 40px 0; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+      th { background: #F5F3EE; padding: 18px; text-align: left; border-bottom: 2px solid #D4A574; font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.1em; }
+      td { padding: 18px; border-bottom: 1px solid #E8E4DC; background: white; }
+      blockquote { border-left: 5px solid #D4A574; background: #F7F5EE; padding: 30px; font-style: italic; margin: 40px 0; border-radius: 0 8px 8px 0; }
+      pre { background: #F0EDE6; padding: 25px; border-radius: 12px; margin: 30px 0; font-family: 'JetBrains Mono', monospace; font-size: 0.9em; overflow-x: auto; }
+      code { font-family: 'JetBrains Mono', monospace; color: #A64D00; background: #F0EDE6; padding: 2px 4px; border-radius: 4px; }
+      ul, ol { margin-left: 2em; margin-bottom: 1.5em; }
+      li { margin-bottom: 0.5em; }
     </style>
 </head>
 <body>
-    <div class="container document-preview">
+    <div class="container">
         ${formattedHtml}
     </div>
 </body>
@@ -271,6 +282,7 @@ export default function Text2PDFApp() {
 
   return (
     <div className="min-h-screen bg-[#0D0D0D] text-[#E5E5E5] font-headline selection:bg-primary selection:text-primary-foreground">
+      {/* Dynamic Print & Geometry Styles */}
       <style dangerouslySetInnerHTML={{ __html: `
         @page { size: ${pageSize.toUpperCase()}; margin: 20mm; }
         @media print {
@@ -308,10 +320,10 @@ export default function Text2PDFApp() {
 
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-12 mb-16">
           <div className="lg:col-span-1 space-y-8">
-            <Card className="bg-[#1A1A1A] border-[#2A2A2A] p-8 shadow-2xl">
+            <Card className="bg-[#1A1A1A] border-[#2A2A2A] p-8 shadow-2xl rounded-3xl">
               <div className="space-y-6">
                 <div className="space-y-3">
-                  <label className="text-[10px] uppercase tracking-wider text-[#666] font-bold">Geometry</label>
+                  <label className="text-[10px] uppercase tracking-wider text-[#666] font-bold">Document Geometry</label>
                   <div className="flex gap-1 bg-[#0D0D0D] p-1 rounded-xl border border-[#2A2A2A]">
                     {(['a4', 'a5'] as const).map(size => (
                       <button key={size} onClick={() => setPageSize(size)} className={cn("flex-1 py-3 text-[10px] uppercase font-black rounded-lg transition-all", pageSize === size ? "bg-primary text-[#1A1A1A]" : "text-[#555] hover:text-[#E5E5E5]")}>
@@ -334,10 +346,10 @@ export default function Text2PDFApp() {
               </div>
             </Card>
 
-            <Card className="bg-[#1A1A1A] border-[#2A2A2A] p-8 shadow-2xl">
+            <Card className="bg-[#1A1A1A] border-[#2A2A2A] p-8 shadow-2xl rounded-3xl">
               <div className="flex items-center gap-3 mb-8">
                 <FileText className="size-4 text-primary" />
-                <h2 className="text-xs font-black uppercase tracking-widest text-primary">Manuscript Tags</h2>
+                <h2 className="text-xs font-black uppercase tracking-widest text-primary">Metadata Tags</h2>
               </div>
               <div className="space-y-5">
                 <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Full Manuscript Title" className="bg-[#0D0D0D] border-[#2A2A2A] h-12 text-sm focus:ring-1 focus:ring-primary rounded-xl" />
@@ -353,7 +365,7 @@ export default function Text2PDFApp() {
               <Textarea 
                 value={content}
                 onChange={e => setContent(e.target.value)}
-                placeholder="Inject raw text, Markdown, or ASCII tables here..."
+                placeholder="Paste raw text, Markdown, or tables here..."
                 className="relative bg-[#1A1A1A] border-[#2A2A2A] text-[#E5E5E5] min-h-[580px] font-body text-xl p-12 focus:ring-0 rounded-3xl border-none resize-none shadow-inner"
               />
               <div className="absolute bottom-8 right-8 flex gap-4">
@@ -382,7 +394,7 @@ export default function Text2PDFApp() {
                    <p className="text-[#666] text-[10px] font-medium mt-2 uppercase tracking-widest">Applying Asymmetric Margins & Premium Kerning</p>
                 </div>
                 <div className="flex gap-4">
-                   <Button variant="ghost" onClick={handleExportHtml} className="text-[#666] hover:text-primary text-[10px] font-black uppercase tracking-[0.2em] h-12 px-8 rounded-xl border border-transparent hover:border-primary/20">
+                   <Button variant="ghost" onClick={handleExportStandalone} className="text-[#666] hover:text-primary text-[10px] font-black uppercase tracking-[0.2em] h-12 px-8 rounded-xl border border-transparent hover:border-primary/20">
                      <Globe className="size-4 mr-3" />
                      Standalone Asset
                    </Button>
@@ -399,6 +411,7 @@ export default function Text2PDFApp() {
             pageSize === 'a4' ? "max-w-[850px] min-h-[1130px]" : "max-w-[620px] min-h-[850px]",
             fontSize === 'small' ? "text-[14px]" : fontSize === 'large' ? "text-[20px]" : "text-[17px]"
           )}>
+            {/* The Asymmetric Page (Binding Gutter) */}
             <div 
               className={cn(
                 "document-preview p-16 md:p-24 font-body",
